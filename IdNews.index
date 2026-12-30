@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IdNews - Portal Berita Terpercaya & Terkini</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                        accent: '#f59e0b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Sign in with Google (ganti GOOGLE_CLIENT_ID di script bawah dengan milikmu sendiri) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Sign in with Apple (butuh akun Apple Developer Program untuk dipakai beneran) -->
+    <script src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js" async defer></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .article-body p {
+            margin-bottom: 1.25rem;
+            line-height: 1.8;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* Auth modal: entrance tied to the open action, not ambient motion */
+        @keyframes authPanelIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .auth-panel-enter {
+            animation: authPanelIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .auth-tab-underline {
+            transition: transform 0.25s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .social-auth-btn {
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+        }
+        .social-auth-btn:active {
+            transform: scale(0.98);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .auth-panel-enter { animation: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- TOP BAR: Live Date & Socials -->
+    <div class="bg-gray-900 text-gray-300 dark:bg-gray-950 text-xs py-2 px-4 border-b border-gray-800">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center space-x-4">
+                <span id="live-date" class="font-medium text-gray-400"><i class="far fa-calendar-alt mr-1.5"></i>Memuat tanggal...</span>
+                <span class="hidden md:inline text-gray-600">|</span>
+                <span id="live-time" class="hidden md:inline font-mono font-medium text-brand-500">00:00:00 WIB</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="hidden sm:inline text-gray-400">Ikuti Kami:</span>
+                <a href="#" class="hover:text-brand-500 transition-colors" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="#" class="hover:text-brand-500 transition-colors" title="Twitter/X"><i class="fab fa-x-twitter"></i></a>
+                <a href="#" class="hover:text-brand-500 transition-colors" title="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="hover:text-brand-500 transition-colors" title="YouTube"><i class="fab fa-youtube"></i></a>
+                
+                <!-- Dark Mode Toggle Button -->
+                <button id="dark-mode-toggle" class="ml-4 p-1 px-2.5 rounded-full bg-gray-800 dark:bg-gray-800 text-amber-400 dark:text-blue-400 border border-gray-700 hover:border-gray-500 transition-all flex items-center gap-1.5" title="Beralih Tema">
+                    <i class="fas font-medium fa-moon text-xs dark:hidden"></i>
+                    <i class="fas font-medium fa-sun text-xs hidden dark:inline"></i>
+                    <span class="text-[10px] uppercase tracking-wider font-semibold">Mode</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <header class="bg-white dark:bg-gray-900 shadow-sm sticky top-0 z-30 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <a href="#" onclick="filterCategory('All')" class="flex items-center gap-2 group">
+                <div class="bg-gradient-to-tr from-brand-700 to-brand-500 text-white font-extrabold text-2xl px-3 py-1 rounded-lg tracking-wider shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
+                    ID
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-2xl font-black tracking-tight text-gray-900 dark:text-white leading-none">News<span class="text-brand-600 dark:text-brand-500">.id</span></span>
+                    <span class="text-[9px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-semibold mt-0.5">Portal Berita Indonesia</span>
+                </div>
+            </a>
+
+            <!-- Search Bar (Desktop) -->
+            <div class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" id="search-input" onkeyup="handleSearch(event)" placeholder="Cari berita terkini, topik, atau kata kunci..." class="w-full pl-10 pr-4 py-2 text-sm bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white transition-all">
+                    <i class="fas fa-search absolute left-3.5 top-2.5 text-gray-400 text-sm"></i>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleBookmarksModal()" class="relative p-2.5 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Berita Tersimpan">
+                    <i class="far fa-bookmark text-lg"></i>
+                    <span id="bookmark-badge" class="hidden absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                </button>
+                <!-- Auth Area: swaps between "Masuk" button and logged-in avatar -->
+                <div id="auth-header-area" class="relative"></div>
+
+                <button id="mobile-menu-btn" class="md:hidden p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- CATEGORY NAVIGATION -->
+        <nav class="border-t border-b border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <ul class="flex items-center overflow-x-auto whitespace-nowrap py-2.5 text-sm font-medium gap-1 md:gap-2 no-scrollbar" id="category-nav">
+                    <!-- Dynamic Navigation Added via JS -->
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Search Bar (Mobile Dropdown) -->
+        <div class="md:hidden px-4 py-2 border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
+            <div class="relative w-full">
+                <input type="text" id="search-input-mobile" onkeyup="handleSearch(event)" placeholder="Cari berita..." class="w-full pl-9 pr-4 py-1.5 text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-gray-800 dark:text-white">
+                <i class="fas fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- BREAKING NEWS TICKER -->
+    <div class="bg-red-600 text-white text-xs font-semibold py-2 px-4 shadow-inner flex items-center gap-3">
+        <span class="bg-white text-red-600 uppercase text-[10px] tracking-wider px-2 py-0.5 rounded flex items-center gap-1 font-black shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> KABAR UTAMA
+        </span>
+        <div class="overflow-hidden relative w-full">
+            <div id="ticker-text" class="whitespace-nowrap transition-all duration-500 text-red-50">
+                Memuat berita hangat...
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+        
+        <!-- SECTION TITLE & FILTER STATUS -->
+        <div class="flex items-center justify-between mb-6 border-b border-gray-200 dark:border-gray-800 pb-3">
+            <h2 id="section-title" class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
+                <span class="w-3 h-7 bg-brand-600 rounded-sm inline-block"></span>
+                Berita Terpopuler Hari Ini
+            </h2>
+            <span id="article-count" class="text-xs text-gray-500 dark:text-gray-400 font-medium">Menampilkan berita terkini</span>
+        </div>
+
+        <!-- HERO / FEATURED SECTION (Shown on ALL/Headline view) -->
+        <section id="hero-section" class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+            <!-- Main Hero Card (Large) -->
+            <div id="hero-main" class="lg:col-span-2 group relative bg-gray-900 rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 min-h-[380px] lg:min-h-[440px] flex flex-col justify-end cursor-pointer" onclick="">
+                <!-- Background Image Dynamic -->
+            </div>
+
+            <!-- Secondary Hero Side Cards (Top 2 trending) -->
+            <div id="hero-side" class="flex flex-col gap-6">
+                <!-- Secondary Cards Dynamic -->
+            </div>
+        </section>
+
+        <!-- MAIN GRID: NEWS FEED + SIDEBAR -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- LEFT COLUMN: News Feed Grid -->
+            <div class="lg:col-span-2">
+                <div id="news-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <!-- News Cards rendered dynamically -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="hidden text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
+                    <i class="fas fa-newspaper text-5xl text-gray-400 mb-4"></i>
+                    <h3 class="text-lg font-bold text-gray-700 dark:text-gray-300">Berita Tidak Ditemukan</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Coba gunakan kata kunci lain atau pilih kategori yang berbeda.</p>
+                    <button onclick="filterCategory('All')" class="mt-4 px-4 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg hover:bg-brand-700 transition">Lihat Semua Berita</button>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Sidebar (Trending & Newsletter) -->
+            <aside class="space-y-6">
+                
+                <!-- TRENDING LIST -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
+                        <i class="fas fa-fire text-amber-500"></i> Trending Minggu Ini
+                    </h3>
+                    <div id="trending-list" class="space-y-4 divide-y divide-gray-100 dark:divide-gray-700/50">
+                        <!-- Dynamic Trending Items -->
+                    </div>
+                </div>
+
+                <!-- NEWSLETTER CARD -->
+                <div class="bg-gradient-to-br from-brand-900 via-brand-800 to-gray-900 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-brand-500/20 rounded-full blur-2xl"></div>
+                    <i class="fas fa-envelope-open-text text-3xl text-brand-400 mb-3"></i>
+                    <h4 class="text-lg font-bold">Langganan Buletin Harian</h4>
+                    <p class="text-xs text-gray-300 mt-1 mb-4 leading-relaxed">Dapatkan rangkuman berita terpopuler dan terpercaya langsung di kotak masuk email Anda setiap pagi.</p>
+                    <form onsubmit="handleNewsletter(event)" class="space-y-2">
+                        <input type="email" placeholder="Masukkan alamat email Anda" required class="w-full px-3.5 py-2 text-xs bg-gray-800/80 border border-gray-700 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                        <button type="submit" class="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl transition shadow-md">Daftar Sekarang</button>
+                    </form>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-900 text-gray-400 text-sm mt-16 border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="md:col-span-1 space-y-3">
+                <div class="flex items-center gap-2">
+                    <div class="bg-brand-600 text-white font-black text-xl px-2.5 py-0.5 rounded">ID</div>
+                    <span class="text-xl font-black text-white">News<span class="text-brand-500">.id</span></span>
+                </div>
+                <p class="text-xs text-gray-400 leading-relaxed">Portal berita independen menyajikan informasi terkini, aktual, dan terpercaya dari seluruh pelosok Indonesia dan mancanegara.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-3">Kategori Popular</h4>
+                <ul class="space-y-2 text-xs">
+                    <li><a href="#" onclick="filterCategory('Politik')" class="hover:text-white transition">Politik & Pemerintahan</a></li>
+                    <li><a href="#" onclick="filterCategory('Ekonomi')" class="hover:text-white transition">Ekonomi & Bisnis</a></li>
+                    <li><a href="#" onclick="filterCategory('Teknologi')" class="hover:text-white transition">Teknologi & Gadget</a></li>
+                    <li><a href="#" onclick="filterCategory('Olahraga')" class="hover:text-white transition">Sepak Bola & Olahraga</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-3">Perusahaan</h4>
+                <ul class="space-y-2 text-xs">
+                    <li><a href="#" class="hover:text-white transition">Tentang Kami</a></li>
+                    <li><a href="#" class="hover:text-white transition">Redaksi & Tim</a></li>
+                    <li><a href="#" class="hover:text-white transition">Pedoman Siber</a></li>
+                    <li><a href="#" class="hover:text-white transition">Karir</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-3">Bantuan & Kontak</h4>
+                <ul class="space-y-2 text-xs">
+                    <li><a href="#" class="hover:text-white transition">Kontak Redaksi</a></li>
+                    <li><a href="#" class="hover:text-white transition">Iklan & Kemitraan</a></li>
+                    <li><a href="#" class="hover:text-white transition">Kebijakan Privasi</a></li>
+                    <li><a href="#" class="hover:text-white transition">Syarat & Ketentuan</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="bg-gray-950 py-4 text-xs border-t border-gray-800/60">
+            <div class="max-w-7xl mx-auto px-4 text-center text-gray-500">
+                &copy; 2026 IdNews.id - Hak Cipta Dilindungi Undang-Undang. Made for Indonesian News Readers.
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL: ARTICLE READER -->
+    <div id="article-modal" class="fixed inset-0 bg-black/70 z-50 hidden backdrop-blur-sm flex justify-center items-center p-3 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-gray-900 w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl my-auto max-h-[90vh] flex flex-col transform transition-all">
+            <!-- Modal Header -->
+            <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
+                <span id="modal-category" class="bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Kategori</span>
+                <div class="flex items-center gap-2">
+                    <button id="modal-bookmark-btn" onclick="" class="p-2 text-gray-500 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400 rounded-full transition" title="Simpan Artikel">
+                        <i class="far fa-bookmark text-lg"></i>
+                    </button>
+                    <button onclick="closeArticleModal()" class="p-2 text-gray-400 hover:text-gray-700 dark:hover:text-white rounded-full transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Content (Scrollable) -->
+            <div class="p-6 overflow-y-auto space-y-6">
+                <div>
+                    <h1 id="modal-title" class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white leading-tight font-serif">Judul Artikel Berita</h1>
+                    <div class="flex items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800 pb-4">
+                        <span id="modal-author" class="font-semibold text-gray-700 dark:text-gray-300"><i class="fas fa-user-circle mr-1"></i> Penulis</span>
+                        <span id="modal-date"><i class="far fa-clock mr-1"></i> Tanggal</span>
+                        <span id="modal-views"><i class="far fa-eye mr-1"></i> 0 Dibaca</span>
+                    </div>
+                </div>
+
+                <div class="relative rounded-xl overflow-hidden shadow-md">
+                    <img id="modal-image" src="" alt="News Image" class="w-full h-64 md:h-80 object-cover">
+                    <p id="modal-caption" class="text-[11px] text-gray-400 bg-gray-900/80 text-white p-2 text-center italic">Foto Ilustrasi Berita</p>
+                </div>
+
+                <!-- Article Body -->
+                <div id="modal-body" class="article-body text-gray-700 dark:text-gray-300 text-sm md:text-base leading-relaxed space-y-4">
+                    <!-- Paragraphs populated by JS -->
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex justify-between items-center text-xs text-gray-500">
+                <span>Bagikan berita ini:</span>
+                <div class="flex space-x-2">
+                    <button onclick="shareNews('wa')" class="bg-green-500 text-white p-2 px-3 rounded-lg flex items-center gap-1 hover:bg-green-600 transition"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                    <button onclick="shareNews('twitter')" class="bg-gray-800 text-white p-2 px-3 rounded-lg flex items-center gap-1 hover:bg-black transition"><i class="fab fa-x-twitter"></i> X</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: BOOKMARKS DRAWER -->
+    <div id="bookmark-modal" class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm flex justify-end">
+        <div class="bg-white dark:bg-gray-900 w-full max-w-md h-full shadow-2xl flex flex-col p-6 overflow-hidden">
+            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <i class="fas fa-bookmark text-brand-500"></i> Berita Tersimpan
+                </h3>
+                <button onclick="toggleBookmarksModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="bookmark-list" class="flex-1 overflow-y-auto py-4 space-y-4">
+                <!-- Bookmarked items dynamic -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AUTH (MASUK / DAFTAR) -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/70 z-50 hidden backdrop-blur-sm flex justify-center items-center p-4 overflow-y-auto">
+        <div class="auth-panel-enter bg-white dark:bg-gray-900 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl my-auto relative">
+            <button onclick="closeAuthModal()" class="absolute right-4 top-4 text-gray-400 hover:text-gray-600 dark:hover:text-white z-10">
+                <i class="fas fa-times text-lg"></i>
+            </button>
+
+            <div class="px-6 pt-7 pb-1">
+                <div class="bg-gradient-to-tr from-brand-700 to-brand-500 text-white font-extrabold text-xl w-10 h-10 flex items-center justify-center rounded-lg shadow-md shadow-brand-500/20 mb-3">ID</div>
+                <h3 id="auth-heading" class="text-xl font-bold text-gray-900 dark:text-white">Masuk ke akunmu</h3>
+                <p id="auth-subheading" class="text-xs text-gray-500 dark:text-gray-400 mt-1">Simpan beritamu dan baca di perangkat manapun.</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="px-6 mt-5">
+                <div class="relative flex text-sm font-semibold border-b border-gray-200 dark:border-gray-800">
+                    <button id="auth-tab-signin" onclick="switchAuthTab('signin')" class="flex-1 pb-3 text-brand-600 dark:text-brand-500">Masuk</button>
+                    <button id="auth-tab-signup" onclick="switchAuthTab('signup')" class="flex-1 pb-3 text-gray-400 dark:text-gray-500">Daftar</button>
+                    <span id="auth-tab-underline" class="auth-tab-underline absolute bottom-0 left-0 w-1/2 h-0.5 bg-brand-600 dark:bg-brand-500"></span>
+                </div>
+            </div>
+
+            <div class="px-6 py-5">
+                <!-- Social Sign In -->
+                <div class="space-y-2.5">
+                    <button onclick="handleGoogleAuth()" class="social-auth-btn w-full flex items-center justify-center gap-2.5 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">
+                        <i class="fab fa-google text-[#EA4335]"></i> Lanjutkan dengan Google
+                    </button>
+                    <button onclick="handleAppleAuth()" class="social-auth-btn w-full flex items-center justify-center gap-2.5 py-2.5 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">
+                        <i class="fab fa-apple text-gray-900 dark:text-white"></i> Lanjutkan dengan Apple
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3 my-5">
+                    <div class="flex-1 h-px bg-gray-200 dark:bg-gray-800"></div>
+                    <span class="text-[11px] text-gray-400">atau pakai email</span>
+                    <div class="flex-1 h-px bg-gray-200 dark:bg-gray-800"></div>
+                </div>
+
+                <!-- Email Form -->
+                <form id="auth-email-form" onsubmit="handleEmailAuth(event)" class="space-y-3">
+                    <input id="auth-name-field" type="text" placeholder="Nama lengkap" class="hidden w-full px-3.5 py-2.5 text-sm bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white">
+                    <input id="auth-email-field" type="email" placeholder="Alamat email" required class="w-full px-3.5 py-2.5 text-sm bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white">
+                    <input id="auth-password-field" type="password" placeholder="Kata sandi" required minlength="6" class="w-full px-3.5 py-2.5 text-sm bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white">
+                    <p id="auth-error" class="hidden text-xs text-red-500"></p>
+                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition shadow-md shadow-brand-500/20">Masuk</button>
+                </form>
+                <p class="text-[11px] text-gray-400 text-center mt-4 leading-relaxed">Ini halaman eksperimen: akun email disimpan di perangkatmu sendiri (localStorage), bukan di server.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fas fa-info-circle text-brand-400"></i>
+        <span id="toast-message">Notifikasi</span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DUMMY NEWS DATABASE ---
+        const newsDatabase = [
+            {
+                id: 1,
+                title: "Transformasi Digital Nasional: Pemerintah Luncurkan Pusat Data AI Terpadu",
+                category: "Teknologi",
+                author: "Rian Pratama",
+                date: "6 Des 2026",
+                image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80",
+                views: "14.2k",
+                isHeadline: true,
+                summary: "Inisiatif baru pusat kecerdasan buatan nasional diharapkan mendorong efisiensi layanan publik dan inovasi pengembang lokal.",
+                content: [
+                    "JAKARTA — Pemerintah Indonesia hari ini secara resmi meluncurkan Pusat Data Kecerdasan Buatan (AI) Terpadu yang berlokasi di Ibu Kota Nusantara. Proyek ambisius ini menandai langkah besar Indonesia menuju kedaulatan digital nasional.",
+                    "Fasilitas canggih ini dilengkapi dengan komputasi berkinerja tinggi yang dirancang untuk mendukung penelitian riset lokal, tata kelola sistem pemerintahan berbasis elektronik (SPBE), serta penyediaan API kecerdasan buatan bagi para pelaku startup tanah air.",
+                    "Dalam pidato pembukaannya, Menteri Komunikasi dan Digital menekankan pentingnya adopsi teknologi secara etis dan aman. 'Kita tidak hanya menjadi konsumen teknologi global, tetapi juga produsen solusi berbasis AI yang relevan dengan tantangan sosial-ekonomi bangsa,' ungkapnya."
+                ]
+            },
+            {
+                id: 2,
+                title: "Pertumbuhan Ekonomi Q4 Melampaui Target, Industri Kreatif Jadi Penopang Utama",
+                category: "Ekonomi",
+                author: "Siti Rahmawati",
+                date: "6 Des 2026",
+                image: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=800&q=80",
+                views: "9.8k",
+                isHeadline: true,
+                summary: "Laporan Bank Indonesia menunjukkan daya beli masyarakat tetap stabil didorong inovasi UMKM berbasis digital.",
+                content: [
+                    "JAKARTA — Ekonomi Indonesia mencatatkan kinerja positif pada kuartal keempat tahun ini dengan pertumbuhan mencapai 5,4% year-on-year. Angka ini berhasil melampaui estimasi awal para konsensus analis.",
+                    "Sektor ekosistem digital, pariwisata berkelanjutan, serta industri kreatif berbasis komunitas menjadi akselerator utama pertumbuhan di tengah ketidakpastian kondisi global.",
+                    "Para pengamat keuangan menyarankan agar pemerintah terus menjaga momentum ini dengan memberikan stimulus perpajakan bagi pelaku Usaha Mikro, Kecil, dan Menengah (UMKM) yang baru bertransisi ke ranah ekspor."
+                ]
+            },
+            {
+                id: 3,
+                title: "Timnas Garuda Lolos ke Babak Kualifikasi Utama Piala Dunia dengan Kemenangan Spektakuler",
+                category: "Olahraga",
+                author: "Budi Santoso",
+                date: "5 Des 2026",
+                image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80",
+                views: "25.1k",
+                isHeadline: true,
+                summary: "Kemenangan 2-0 di Stadion Gelora Bung Karno memastikan langkah bersejarah Indonesia di panggung internasional.",
+                content: [
+                    "JAKARTA — Gelora Bung Karno bergemuruh malam ini saat Tim Nasional Indonesia mengamankan tiket ke babak Kualifikasi Utama Piala Dunia setelah menundukkan lawannya dengan skor meyakinkan 2-0.",
+                    "Gol pembuka diciptakan lewat sundulan tajam di babak pertama, disusul oleh gol penentu dari tendangan bebas melengkung pada menit ke-82 yang tidak mampu dijangkau penjaga gawang lawan.",
+                    "Pelatih kepala memuji disiplin taktik dan semangat juang tanpa lelah dari seluruh pemain sepanjang 90 menit laga berlangsung."
+                ]
+            },
+            {
+                id: 4,
+                title: "Rancangan Undang-Undang Perlindungan Lingkungan Baru Resmi Disahkan DPR",
+                category: "Politik",
+                author: "Dewi Lestari",
+                date: "5 Des 2026",
+                image: "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=800&q=80",
+                views: "6.4k",
+                isHeadline: false,
+                summary: "Regulasi baru mengatur pengetatan emisi karbon industri serta insentif bagi daerah pemanfaat energi hijau.",
+                content: [
+                    "JAKARTA — Dewan Perwakilan Rakyat resmi menyetujui Rancangan Undang-Undang Perlindungan Lingkungan dan Transisi Energi Bersih menjadi Undang-Undang dalam Rapat Paripurna hari ini.",
+                    "UU ini memperketat sanksi bagi korporasi pencemar lingkungan dan menetapkan target komitmen pengeluaran emisi bersih (Net Zero Emission) secara terukur hingga tahun 2050."
+                ]
+            },
+            {
+                id: 5,
+                title: "Festival Film Nusantara 2026 Hadirkan Karya Sinematik Berbasis Kebudayaan Lokal",
+                category: "Hiburan",
+                author: "Maya Indah",
+                date: "4 Des 2026",
+                image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80",
+                views: "4.7k",
+                isHeadline: false,
+                summary: "Ratusan sutradara muda memamerkan karya dokumenter dan fiksi yang menyoroti kekayaan tradisi Nusantara.",
+                content: [
+                    "YOGYAKARTA — Pesta sinema terbesar tanah air, Festival Film Nusantara 2026, resmi dibuka malam ini di Candi Prambanan. Tahun ini mengusung tema 'Akar Tradisi dalam Sentuhan Sinema Modern'.",
+                    "Lebih dari 120 film karya sutradara muda dari Sumatra hingga Papua terpilih untuk ditayangkan selama satu pekan penuh."
+                ]
+            },
+            {
+                id: 6,
+                title: "Eksplorasi Ruang Angkasa: Satelit Komunikasi Terbaru Indonesia Berhasil Meluncur",
+                category: "Teknologi",
+                author: "Rian Pratama",
+                date: "4 Des 2026",
+                image: "https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=800&q=80",
+                views: "11.3k",
+                isHeadline: false,
+                summary: "Satelit generasi terbaru ini akan memperluas konektivitas internet broadband ke daerah 3T (Tertinggal, Terdepan, Terluar).",
+                content: [
+                    "FLORIDA — Satelit Satria-II sukses mengorbit setelah diluncurkan menggunakan roket pendorong utama pagi tadi. Satelit ini dirancang untuk menyediakan akses internet berkecepatan tinggi di seluruh pelosok pulau Indonesia.",
+                    "Proyek ini ditargetkan menjangkau sekolah, puskesmas, dan kantor pemerintahan daerah yang sebelumnya terkendala jaringan darat."
+                ]
+            },
+            {
+                id: 7,
+                title: "Inovasi Mobil Listrik Buatan Anak Bangsa Dipamerkan di Ajang Otomotif Global",
+                category: "Nasional",
+                author: "Andi Wijaya",
+                date: "3 Des 2026",
+                image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80",
+                views: "18.9k",
+                isHeadline: false,
+                summary: "Kendaraan listrik komersial garapan insinyur lokal menarik perhatian berbagai investor mancanegara.",
+                content: [
+                    "JAKARTA — Prototipe mobil listrik jarak jauh ciptaan konsorsium universitas dan industri lokal tampil memukau dalam pameran otomotif internasional di Jakarta Convention Center.",
+                    "Kendaraan ini mampu menempuh jarak hingga 600 kilometer dalam sekali pengisian daya ultra-fast charging selama 25 menit."
+                ]
+            }
+        ];
+
+        const categories = ["All", "Nasional", "Politik", "Ekonomi", "Teknologi", "Olahraga", "Hiburan"];
+        let currentCategory = "All";
+        let bookmarks = JSON.parse(localStorage.getItem('idnews_bookmarks')) || [];
+        let currentModalArticleId = null;
+        let authMode = 'signin';
+        let currentUser = JSON.parse(localStorage.getItem('idnews_current_user') || 'null');
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initClock();
+            initDarkMode();
+            renderCategories();
+            renderArticles();
+            initTicker();
+            updateBookmarkBadge();
+            renderAuthHeader();
+        });
+
+        // --- CLOCK & DATE FUNCTION ---
+        function initClock() {
+            const dateEl = document.getElementById('live-date');
+            const timeEl = document.getElementById('live-time');
+
+            function updateTime() {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                dateEl.innerHTML = `<i class="far fa-calendar-alt mr-1.5"></i> ${now.toLocaleDateString('id-ID', options)}`;
+                timeEl.innerText = now.toLocaleTimeString('id-ID') + ' WIB';
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+        }
+
+        // --- DARK MODE LOGIC ---
+        function initDarkMode() {
+            const toggleBtn = document.getElementById('dark-mode-toggle');
+            
+            // Check system or saved preference
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            toggleBtn.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                    showToast('Mode Terang Diaktifkan');
+                } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                    showToast('Mode Gelap Diaktifkan');
+                }
+            });
+        }
+
+        // --- CATEGORIES NAV RENDER ---
+        function renderCategories() {
+            const nav = document.getElementById('category-nav');
+            nav.innerHTML = categories.map(cat => `
+                <li>
+                    <button onclick="filterCategory('${cat}')" 
+                            class="px-4 py-1.5 rounded-full transition-all duration-200 ${currentCategory === cat ? 'bg-brand-600 text-white font-semibold shadow-md shadow-brand-500/20' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'}">
+                        ${cat === 'All' ? 'Utama' : cat}
+                    </button>
+                </li>
+            `).join('');
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            renderCategories();
+            
+            const titleEl = document.getElementById('section-title');
+            const heroSection = document.getElementById('hero-section');
+            
+            if (cat === 'All') {
+                titleEl.innerHTML = `<span class="w-3 h-7 bg-brand-600 rounded-sm inline-block"></span> Berita Terpopuler Hari Ini`;
+                heroSection.classList.remove('hidden');
+            } else {
+                titleEl.innerHTML = `<span class="w-3 h-7 bg-brand-600 rounded-sm inline-block"></span> Kategori: ${cat}`;
+                heroSection.classList.add('hidden');
+            }
+            renderArticles();
+        }
+
+        // --- RENDER ARTICLES & HERO ---
+        function renderArticles(filterSearch = "") {
+            let filtered = newsDatabase;
+
+            // Apply category filter
+            if (currentCategory !== "All") {
+                filtered = filtered.filter(news => news.category.toLowerCase() === currentCategory.toLowerCase());
+            }
+
+            // Apply search query filter
+            if (filterSearch.trim() !== "") {
+                const query = filterSearch.toLowerCase();
+                filtered = filtered.filter(news => 
+                    news.title.toLowerCase().includes(query) || 
+                    news.summary.toLowerCase().includes(query) ||
+                    news.category.toLowerCase().includes(query)
+                );
+            }
+
+            // Render Hero Section (only if All category & no search filter)
+            if (currentCategory === "All" && filterSearch.trim() === "") {
+                renderHeroSection();
+            }
+
+            // Update count text
+            document.getElementById('article-count').innerText = `Menampilkan ${filtered.length} berita`;
+
+            const grid = document.getElementById('news-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Filter out headlines from main grid if on All page to avoid duplication
+            let gridItems = filtered;
+            if (currentCategory === "All" && filterSearch.trim() === "") {
+                gridItems = filtered.filter(news => !news.isHeadline);
+            }
+
+            grid.innerHTML = gridItems.map(item => {
+                const isSaved = bookmarks.some(b => b.id === item.id);
+                return `
+                <article class="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-gray-800 flex flex-col group">
+                    <div class="relative overflow-hidden aspect-video cursor-pointer" onclick="openArticleModal(${item.id})">
+                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute top-3 left-3 bg-brand-600/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                            ${item.category}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center text-xs text-gray-400 gap-3 mb-2">
+                                <span><i class="far fa-clock mr-1"></i>${item.date}</span>
+                                <span>•</span>
+                                <span><i class="far fa-eye mr-1"></i>${item.views}</span>
+                            </div>
+                            <h3 onclick="openArticleModal(${item.id})" class="text-base font-bold text-gray-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2 cursor-pointer leading-snug">
+                                ${item.title}
+                            </h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 line-clamp-2 leading-relaxed">
+                                ${item.summary}
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700/50 flex items-center justify-between">
+                            <span class="text-[11px] font-medium text-gray-400">Oleh: ${item.author}</span>
+                            <button onclick="toggleBookmark(event, ${item.id})" class="p-1.5 text-gray-400 hover:text-brand-600 dark:hover:text-brand-400 transition" title="Simpan Berita">
+                                <i class="${isSaved ? 'fas text-brand-600 dark:text-brand-400' : 'far'} fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            // Also render trending sidebar items
+            renderTrendingSidebar();
+        }
+
+        // --- RENDER HERO COMPONENT ---
+        function renderHeroSection() {
+            const headlines = newsDatabase.filter(n => n.isHeadline);
+            if (headlines.length === 0) return;
+
+            const mainHero = headlines[0];
+            const sideHero = headlines.slice(1, 3);
+
+            // Main Hero
+            const mainHeroEl = document.getElementById('hero-main');
+            mainHeroEl.setAttribute('onclick', `openArticleModal(${mainHero.id})`);
+            mainHeroEl.innerHTML = `
+                <img src="${mainHero.image}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+                <div class="relative p-6 md:p-8 z-10">
+                    <span class="bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-md mb-3 inline-block">
+                        Utama • ${mainHero.category}
+                    </span>
+                    <h1 class="text-xl md:text-3xl font-extrabold text-white leading-tight font-serif group-hover:underline">
+                        ${mainHero.title}
+                    </h1>
+                    <p class="text-xs md:text-sm text-gray-300 mt-2 line-clamp-2 max-w-2xl">
+                        ${mainHero.summary}
+                    </p>
+                    <div class="flex items-center gap-4 text-xs text-gray-300 mt-4">
+                        <span><i class="far fa-user mr-1"></i> ${mainHero.author}</span>
+                        <span><i class="far fa-clock mr-1"></i> ${mainHero.date}</span>
+                    </div>
+                </div>
+            `;
+
+            // Side Hero Cards
+            const sideHeroEl = document.getElementById('hero-side');
+            sideHeroEl.innerHTML = sideHero.map(item => `
+                <div onclick="openArticleModal(${item.id})" class="group relative bg-gray-900 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 h-[180px] lg:h-[208px] flex flex-col justify-end cursor-pointer">
+                    <img src="${item.image}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+                    <div class="relative p-4 z-10">
+                        <span class="bg-brand-600 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded inline-block mb-1.5">
+                            ${item.category}
+                        </span>
+                        <h2 class="text-sm font-bold text-white line-clamp-2 leading-snug group-hover:underline">
+                            ${item.title}
+                        </h2>
+                        <span class="text-[10px] text-gray-300 mt-2 block"><i class="far fa-clock mr-1"></i> ${item.date}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- TRENDING SIDEBAR ---
+        function renderTrendingSidebar() {
+            const trendingList = document.getElementById('trending-list');
+            const sorted = [...newsDatabase].sort((a, b) => parseFloat(b.views) - parseFloat(a.views)).slice(0, 4);
+
+            trendingList.innerHTML = sorted.map((item, index) => `
+                <div class="pt-3 flex gap-3 cursor-pointer group" onclick="openArticleModal(${item.id})">
+                    <span class="text-2xl font-black text-gray-300 dark:text-gray-700 group-hover:text-brand-600 transition">0${index + 1}</span>
+                    <div>
+                        <span class="text-[10px] font-bold text-brand-600 uppercase tracking-wider">${item.category}</span>
+                        <h4 class="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-brand-500 transition line-clamp-2 leading-tight mt-0.5">
+                            ${item.title}
+                        </h4>
+                        <span class="text-[10px] text-gray-400 mt-1 inline-block"><i class="far fa-eye mr-1"></i> ${item.views} views</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- TICKER ANIMATION ---
+        function initTicker() {
+            const tickerText = document.getElementById('ticker-text');
+            let index = 0;
+            
+            function updateTicker() {
+                const news = newsDatabase[index];
+                tickerText.style.opacity = 0;
+                setTimeout(() => {
+                    tickerText.innerHTML = `<span class="font-bold">[${news.category}]</span> ${news.title} — <span class="underline cursor-pointer" onclick="openArticleModal(${news.id})">Baca Selengkapnya</span>`;
+                    tickerText.style.opacity = 1;
+                }, 300);
+
+                index = (index + 1) % newsDatabase.length;
+            }
+
+            updateTicker();
+            setInterval(updateTicker, 6000);
+        }
+
+        // --- SEARCH HANDLER ---
+        function handleSearch(event) {
+            const query = event.target.value;
+            renderArticles(query);
+        }
+
+        // --- ARTICLE MODAL SYSTEM ---
+        function openArticleModal(id) {
+            const article = newsDatabase.find(n => n.id === id);
+            if (!article) return;
+
+            currentModalArticleId = id;
+            document.getElementById('modal-category').innerText = article.category;
+            document.getElementById('modal-title').innerText = article.title;
+            document.getElementById('modal-author').innerHTML = `<i class="fas fa-user-circle mr-1"></i> ${article.author}`;
+            document.getElementById('modal-date').innerHTML = `<i class="far fa-clock mr-1"></i> ${article.date}`;
+            document.getElementById('modal-views').innerHTML = `<i class="far fa-eye mr-1"></i> ${article.views} Dibaca`;
+            document.getElementById('modal-image').src = article.image;
+            document.getElementById('modal-caption').innerText = `Ilustrasi: ${article.title}`;
+
+            // Body Paragraphs
+            const bodyEl = document.getElementById('modal-body');
+            bodyEl.innerHTML = article.content.map(p => `<p>${p}</p>`).join('');
+
+            // Modal Bookmark Button State
+            updateModalBookmarkBtn(id);
+
+            // Show Modal
+            const modal = document.getElementById('article-modal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeArticleModal() {
+            document.getElementById('article-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            currentModalArticleId = null;
+        }
+
+        // --- BOOKMARK SYSTEM (LOCAL STORAGE) ---
+        function toggleBookmark(event, id) {
+            if (event) event.stopPropagation();
+            
+            const index = bookmarks.findIndex(b => b.id === id);
+            if (index > -1) {
+                bookmarks.splice(index, 1);
+                showToast('Berita dihapus dari simpanan');
+            } else {
+                const article = newsDatabase.find(n => n.id === id);
+                if (article) {
+                    bookmarks.push(article);
+                    showToast('Berita berhasil disimpan!');
+                }
+            }
+
+            localStorage.setItem('idnews_bookmarks', JSON.stringify(bookmarks));
+            updateBookmarkBadge();
+            renderArticles();
+            if (currentModalArticleId) updateModalBookmarkBtn(currentModalArticleId);
+            renderBookmarkDrawer();
+        }
+
+        function updateBookmarkBadge() {
+            const badge = document.getElementById('bookmark-badge');
+            if (bookmarks.length > 0) {
+                badge.innerText = bookmarks.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function updateModalBookmarkBtn(id) {
+            const btn = document.getElementById('modal-bookmark-btn');
+            const isSaved = bookmarks.some(b => b.id === id);
+            btn.setAttribute('onclick', `toggleBookmark(null, ${id})`);
+            btn.innerHTML = `<i class="${isSaved ? 'fas text-brand-600 dark:text-brand-400' : 'far'} fa-bookmark text-xl"></i>`;
+        }
+
+        function toggleBookmarksModal() {
+            const modal = document.getElementById('bookmark-modal');
+            if (modal.classList.contains('hidden')) {
+                renderBookmarkDrawer();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderBookmarkDrawer() {
+            const list = document.getElementById('bookmark-list');
+            if (bookmarks.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12 text-gray-400">
+                        <i class="far fa-bookmark text-4xl mb-2"></i>
+                        <p class="text-xs">Belum ada berita tersimpan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = bookmarks.map(item => `
+                <div class="flex gap-3 bg-gray-50 dark:bg-gray-800 p-2.5 rounded-xl border border-gray-100 dark:border-gray-700/50 relative group">
+                    <img src="${item.image}" class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+                    <div class="flex-1 min-w-0 pr-6">
+                        <span class="text-[9px] font-bold text-brand-600 uppercase">${item.category}</span>
+                        <h4 onclick="toggleBookmarksModal(); openArticleModal(${item.id})" class="text-xs font-bold text-gray-900 dark:text-white truncate hover:underline cursor-pointer">${item.title}</h4>
+                        <span class="text-[10px] text-gray-400 mt-1 block">${item.date}</span>
+                    </div>
+                    <button onclick="toggleBookmark(event, ${item.id})" class="absolute right-2 top-2 text-gray-400 hover:text-red-500 p-1">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- SHARE & NEWSLETTER HANDLER ---
+        function shareNews(platform) {
+            const title = encodeURIComponent(document.getElementById('modal-title').innerText);
+            const url = encodeURIComponent(window.location.href);
+
+            if (platform === 'wa') {
+                window.open(`https://api.whatsapp.com/send?text=${title}%20${url}`, '_blank');
+            } else if (platform === 'twitter') {
+                window.open(`https://twitter.com/intent/tweet?text=${title}&url=${url}`, '_blank');
+            }
+        }
+
+        function handleNewsletter(event) {
+            event.preventDefault();
+            showToast('Terima kasih telah berlangganan!');
+            event.target.reset();
+        }
+
+        // --- TOAST HELPER ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // =====================================================================
+        // AUTH SYSTEM — Email (localStorage) + Google Identity Services + Apple
+        //
+        // Ganti dua ID di bawah ini dengan milikmu sendiri agar tombol Google
+        // dan Apple benar-benar berfungsi saat web ini sudah online (https).
+        // Panduan lengkap ada di percakapan, bukan di file ini.
+        // =====================================================================
+        const GOOGLE_CLIENT_ID = 'GANTI_DENGAN_CLIENT_ID_GOOGLE.apps.googleusercontent.com';
+        const APPLE_SERVICE_ID = 'GANTI_DENGAN_SERVICE_ID_APPLE';
+
+        // --- HEADER AREA: tombol "Masuk" atau avatar pengguna ---
+        function renderAuthHeader() {
+            const area = document.getElementById('auth-header-area');
+            if (!currentUser) {
+                area.innerHTML = `
+                    <button onclick="openAuthModal('signin')" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-full transition shadow-md shadow-brand-500/20">
+                        Masuk
+                    </button>`;
+                return;
+            }
+            const initial = (currentUser.name || currentUser.email || '?').trim().charAt(0).toUpperCase();
+            area.innerHTML = `
+                <button onclick="toggleUserMenu()" id="user-avatar-btn" class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-700 to-brand-500 text-white font-bold flex items-center justify-center shadow-md shadow-brand-500/20">
+                    ${initial}
+                </button>
+                <div id="user-menu" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden text-sm">
+                    <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                        <p class="font-semibold text-gray-900 dark:text-white truncate">${currentUser.name || 'Pengguna'}</p>
+                        <p class="text-xs text-gray-400 truncate">${currentUser.email}</p>
+                    </div>
+                    <button onclick="logoutUser()" class="w-full text-left px-4 py-2.5 text-red-500 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2">
+                        <i class="fas fa-sign-out-alt"></i> Keluar
+                    </button>
+                </div>`;
+        }
+
+        function toggleUserMenu() {
+            document.getElementById('user-menu').classList.toggle('hidden');
+        }
+
+        // Close the user dropdown when tapping elsewhere
+        document.addEventListener('click', (e) => {
+            const area = document.getElementById('auth-header-area');
+            if (area && !area.contains(e.target)) {
+                const menu = document.getElementById('user-menu');
+                if (menu) menu.classList.add('hidden');
+            }
+        });
+
+        // --- MODAL OPEN/CLOSE ---
+        function openAuthModal(mode) {
+            switchAuthTab(mode);
+            document.getElementById('auth-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            const isSignin = mode === 'signin';
+            document.getElementById('auth-tab-signin').className = isSignin ? 'flex-1 pb-3 text-brand-600 dark:text-brand-500' : 'flex-1 pb-3 text-gray-400 dark:text-gray-500';
+            document.getElementById('auth-tab-signup').className = !isSignin ? 'flex-1 pb-3 text-brand-600 dark:text-brand-500' : 'flex-1 pb-3 text-gray-400 dark:text-gray-500';
+            document.getElementById('auth-tab-underline').style.transform = isSignin ? 'translateX(0%)' : 'translateX(100%)';
+            document.getElementById('auth-heading').innerText = isSignin ? 'Masuk ke akunmu' : 'Buat akun baru';
+            document.getElementById('auth-subheading').innerText = isSignin ? 'Simpan beritamu dan baca di perangkat manapun.' : 'Gratis, cuma butuh beberapa detik.';
+            document.getElementById('auth-name-field').classList.toggle('hidden', isSignin);
+            document.getElementById('auth-submit-btn').innerText = isSignin ? 'Masuk' : 'Daftar';
+            document.getElementById('auth-error').classList.add('hidden');
+            document.getElementById('auth-email-form').reset();
+        }
+
+        // --- SIMPLE CLIENT-SIDE HASH (demo only, bukan standar keamanan produksi) ---
+        async function hashPassword(password) {
+            const data = new TextEncoder().encode(password);
+            const digest = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function getStoredUsers() {
+            return JSON.parse(localStorage.getItem('idnews_users') || '[]');
+        }
+
+        function setSession(user) {
+            currentUser = user;
+            localStorage.setItem('idnews_current_user', JSON.stringify(user));
+            renderAuthHeader();
+            closeAuthModal();
+            showToast(`Selamat datang, ${user.name || user.email}!`);
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('idnews_current_user');
+            renderAuthHeader();
+            showToast('Berhasil keluar.');
+        }
+
+        function showAuthError(message) {
+            const err = document.getElementById('auth-error');
+            err.innerText = message;
+            err.classList.remove('hidden');
+        }
+
+        // --- EMAIL SIGN IN / SIGN UP ---
+        async function handleEmailAuth(event) {
+            event.preventDefault();
+            const email = document.getElementById('auth-email-field').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password-field').value;
+            const name = document.getElementById('auth-name-field').value.trim();
+            const users = getStoredUsers();
+
+            if (authMode === 'signup') {
+                if (users.some(u => u.email === email)) {
+                    showAuthError('Email ini sudah terdaftar. Coba masuk saja.');
+                    return;
+                }
+                const passwordHash = await hashPassword(password);
+                const newUser = { name: name || email.split('@')[0], email, passwordHash, provider: 'email' };
+                users.push(newUser);
+                localStorage.setItem('idnews_users', JSON.stringify(users));
+                setSession({ name: newUser.name, email: newUser.email, provider: 'email' });
+            } else {
+                const passwordHash = await hashPassword(password);
+                const found = users.find(u => u.email === email && u.passwordHash === passwordHash);
+                if (!found) {
+                    showAuthError('Email atau kata sandi salah.');
+                    return;
+                }
+                setSession({ name: found.name, email: found.email, provider: 'email' });
+            }
+        }
+
+        // --- GOOGLE SIGN IN (Google Identity Services) ---
+        function handleGoogleAuth() {
+            if (GOOGLE_CLIENT_ID.startsWith('GANTI_DENGAN')) {
+                showAuthError('Tombol Google belum aktif: pasang Client ID-mu sendiri dulu (lihat panduan).');
+                return;
+            }
+            if (typeof google === 'undefined') {
+                showAuthError('Google belum siap, coba lagi sebentar.');
+                return;
+            }
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredential
+            });
+            google.accounts.id.prompt();
+        }
+
+        function handleGoogleCredential(response) {
+            // Catatan: ini cuma membaca data profil dari token untuk ditampilkan di
+            // halaman ini. Untuk aplikasi beneran, token.credential ini perlu
+            // dikirim & diverifikasi di backend, bukan hanya dibaca di browser.
+            const payload = JSON.parse(atob(response.credential.split('.')[1]));
+            setSession({ name: payload.name, email: payload.email, provider: 'google' });
+        }
+
+        // --- APPLE SIGN IN ---
+        function handleAppleAuth() {
+            if (APPLE_SERVICE_ID.startsWith('GANTI_DENGAN')) {
+                showAuthError('Tombol Apple belum aktif: butuh akun Apple Developer Program (lihat panduan).');
+                return;
+            }
+            if (typeof AppleID === 'undefined') {
+                showAuthError('Apple Sign In belum siap, coba lagi sebentar.');
+                return;
+            }
+            AppleID.auth.init({
+                clientId: APPLE_SERVICE_ID,
+                scope: 'name email',
+                redirectURI: window.location.origin + window.location.pathname,
+                usePopup: true
+            });
+            AppleID.auth.signIn().then(res => {
+                const payload = JSON.parse(atob(res.authorization.id_token.split('.')[1]));
+                const name = res.user ? `${res.user.name.firstName} ${res.user.name.lastName}` : payload.email.split('@')[0];
+                setSession({ name, email: payload.email, provider: 'apple' });
+            }).catch(() => showAuthError('Masuk dengan Apple dibatalkan atau gagal.'));
+        }
+    </script>
+</body>
+</html>
